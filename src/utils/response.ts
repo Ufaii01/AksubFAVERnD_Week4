@@ -16,11 +16,10 @@ export const created = (res: Response, data: unknown, message: string) => {
     })
 }
 
-export const fail = (res: Response, message: string, detail: unknown) => {
-    return res.status(400).json({
+export const fail = (res: Response, message: string, status: number) => {
+    return res.status(status).json({
         success: false,
-        message,
-        detail
+        message
     })
 }
 

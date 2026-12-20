@@ -1,0 +1,22 @@
+# Database untuk development, pengganti MySQL di XAMPP.
+services:
+  db:
+    image: mariadb:11.8
+    # migration lama memakai nama tabel `event` dan `Event`, di Linux keduanya dianggap berbeda
+    command: --lower-case-table-names=1
+    environment:
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+      MARIADB_DATABASE: aksub_week4
+    ports:
+      # hanya bisa diakses dari laptop ini karena root tanpa password
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db_data:

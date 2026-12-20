@@ -1,4 +1,5 @@
 import { prisma } from "../prisma";
+import { Prisma } from "../../generated/prisma/client";
 
 class EventRepository {
     static findAllEvents = async () => {
@@ -21,13 +22,13 @@ class EventRepository {
         });
     }
 
-    static create = async (eventData: any) => {
+    static create = async (eventData: Prisma.EventUncheckedCreateInput) => {
         return prisma.event.create({
             data: eventData
         });
     };
 
-    static update = async (id: number, eventData: any) => {
+    static update = async (id: number, eventData: Prisma.EventUncheckedUpdateInput) => {
         return prisma.event.update({
             where: {
                 id 
@@ -69,7 +70,8 @@ class EventRepository {
             },
             data: {
                 role
-            }
+            },
+            omit: { password: true }
         });
     }
 }

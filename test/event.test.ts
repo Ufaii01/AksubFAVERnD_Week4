@@ -6,7 +6,9 @@ import jwt from "jsonwebtoken";
 jest.mock("../src/repositories/eventRepository");
 
 jest.mock("../src/middleware/rateLimiter", () => ({
-    rateLimiter: (_req: any, _res: any, next: any) => next(),
+    loginLimiter: (_req: any, _res: any, next: any) => next(),
+    registerLimiter: (_req: any, _res: any, next: any) => next(),
+    apiLimiter: (_req: any, _res: any, next: any) => next(),
 }));
 
 const mockRepo = EventRepository as jest.Mocked<typeof EventRepository>;
@@ -57,7 +59,7 @@ const validEventBody = {
     category: "conference",
 };
 
-describe("GET /events", () => {
+describe("GET /api/events", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -66,7 +68,7 @@ describe("GET /events", () => {
         mockRepo.findAllEvents.mockResolvedValue([publishedEvent] as any);
 
         const response = await request(app)
-            .get("/events")
+            .get("/api/events")
             .set("Authorization", `Bearer ${attendeeToken}`);
 
         expect(response.status).toBe(200);
@@ -75,7 +77,7 @@ describe("GET /events", () => {
     });
 });
 
-describe("GET /events/:id", () => {
+describe("GET /api/events/:id", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -84,7 +86,7 @@ describe("GET /events/:id", () => {
         mockRepo.findById.mockResolvedValue(publishedEvent as any);
 
         const response = await request(app)
-            .get("/events/1")
+            .get("/api/events/1")
             .set("Authorization", `Bearer ${attendeeToken}`);
 
         expect(response.status).toBe(200);
@@ -96,14 +98,14 @@ describe("GET /events/:id", () => {
         mockRepo.findById.mockResolvedValue(null);
 
         const response = await request(app)
-            .get("/events/999")
+            .get("/api/events/999")
             .set("Authorization", `Bearer ${attendeeToken}`);
 
         expect(response.status).toBe(404);
     });
 });
 
-describe("POST /events", () => {
+describe("POST /api/events", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -116,7 +118,7 @@ describe("POST /events", () => {
         } as any);
 
         const response = await request(app)
-            .post("/events")
+            .post("/api/events")
             .set("Authorization", `Bearer ${organizerToken}`)
             .send(validEventBody);
 
@@ -126,7 +128,7 @@ describe("POST /events", () => {
 
     it("no 11: harus return 401 jika request tanpa JWT token", async () => {
         const response = await request(app)
-            .post("/events")
+            .post("/api/events")
             .send(validEventBody);
 
         expect(response.status).toBe(401);
@@ -134,7 +136,7 @@ describe("POST /events", () => {
 
     it("no 12: harus return 403 jika role bukan organizer", async () => {
         const response = await request(app)
-            .post("/events")
+            .post("/api/events")
             .set("Authorization", `Bearer ${attendeeToken}`)
             .send(validEventBody);
 
@@ -143,7 +145,7 @@ describe("POST /events", () => {
 
     it("no 13: harus return 400 jika validasi Zod gagal (misal: tanggal lampau)", async () => {
         const response = await request(app)
-            .post("/events")
+            .post("/api/events")
             .set("Authorization", `Bearer ${organizerToken}`)
             .send({
                 ...validEventBody,
@@ -154,7 +156,7 @@ describe("POST /events", () => {
     });
 });
 
-describe("PUT /events/:id", () => {
+describe("PUT /api/events/:id", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -167,7 +169,7 @@ describe("PUT /events/:id", () => {
         } as any);
 
         const response = await request(app)
-            .put("/events/1")
+            .put("/api/events/1")
             .set("Authorization", `Bearer ${organizerToken}`) 
             .send({ ...validEventBody, title: "Updated Conference 2025" });
 
@@ -179,7 +181,7 @@ describe("PUT /events/:id", () => {
         mockRepo.findById.mockResolvedValue(publishedEvent as any);
 
         const response = await request(app)
-            .put("/events/1")
+            .put("/api/events/1")
             .set("Authorization", `Bearer ${organizer2Token}`) 
             .send(validEventBody);
 
@@ -187,7 +189,7 @@ describe("PUT /events/:id", () => {
     });
 });
 
-describe("DELETE /events/:id", () => {
+describe("DELETE /api/events/:id", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -197,7 +199,7 @@ describe("DELETE /events/:id", () => {
         mockRepo.delete.mockResolvedValue(publishedEvent as any);
 
         const response = await request(app)
-            .delete("/events/1")
+            .delete("/api/events/1")
             .set("Authorization", `Bearer ${organizerToken}`);
 
         expect(response.status).toBe(200);
@@ -207,14 +209,14 @@ describe("DELETE /events/:id", () => {
         mockRepo.findById.mockResolvedValue(null);
 
         const response = await request(app)
-            .delete("/events/999")
+            .delete("/api/events/999")
             .set("Authorization", `Bearer ${organizerToken}`);
 
         expect(response.status).toBe(404);
     });
 });
 
-describe("PATCH /events/:id/publish", () => {
+describe("PATCH /api/events/:id/publish", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -227,7 +229,7 @@ describe("PATCH /events/:id/publish", () => {
         } as any);
 
         const response = await request(app)
-            .patch("/events/2/publish")
+            .patch("/api/events/2/publish")
             .set("Authorization", `Bearer ${organizerToken}`); 
 
         expect(response.status).toBe(200);
@@ -235,13 +237,13 @@ describe("PATCH /events/:id/publish", () => {
     });
 
     it("no 19: harus return 401 jika request tanpa JWT token", async () => {
-        const response = await request(app).patch("/events/2/publish");
+        const response = await request(app).patch("/api/events/2/publish");
 
         expect(response.status).toBe(401);
     });
 });
 
-describe("GET /admin/events", () => {
+describe("GET /api/admin/events", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -253,7 +255,7 @@ describe("GET /admin/events", () => {
         ] as any);
 
         const response = await request(app)
-            .get("/admin/events")
+            .get("/api/admin/events")
             .set("Authorization", `Bearer ${adminToken}`);
 
         expect(response.status).toBe(200);
@@ -263,14 +265,14 @@ describe("GET /admin/events", () => {
 
     it("no 21: harus return 403 jika role bukan admin", async () => {
         const response = await request(app)
-            .get("/admin/events")
+            .get("/api/admin/events")
             .set("Authorization", `Bearer ${organizerToken}`);
 
         expect(response.status).toBe(403);
     });
 });
 
-describe("PUT /admin/events/:id", () => {
+describe("PUT /api/admin/events/:id", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -283,7 +285,7 @@ describe("PUT /admin/events/:id", () => {
         } as any);
 
         const response = await request(app)
-            .put("/admin/events/1")
+            .put("/api/admin/events/1")
             .set("Authorization", `Bearer ${adminToken}`) 
             .send({ ...validEventBody, title: "Admin Edited Event" });
 
@@ -292,7 +294,7 @@ describe("PUT /admin/events/:id", () => {
     });
 });
 
-describe("DELETE /admin/events/:id", () => {
+describe("DELETE /api/admin/events/:id", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -302,7 +304,7 @@ describe("DELETE /admin/events/:id", () => {
         mockRepo.delete.mockResolvedValue(publishedEvent as any);
 
         const response = await request(app)
-            .delete("/admin/events/1")
+            .delete("/api/admin/events/1")
             .set("Authorization", `Bearer ${adminToken}`);
 
         expect(response.status).toBe(200);
@@ -310,14 +312,14 @@ describe("DELETE /admin/events/:id", () => {
 
     it("no 24: harus return 403 jika role bukan admin", async () => {
         const response = await request(app)
-            .delete("/admin/events/1")
+            .delete("/api/admin/events/1")
             .set("Authorization", `Bearer ${organizerToken}`);
 
         expect(response.status).toBe(403);
     });
 });
 
-describe("GET /admin/users", () => {
+describe("GET /api/admin/users", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -329,7 +331,7 @@ describe("GET /admin/users", () => {
         ] as any);
 
         const response = await request(app)
-            .get("/admin/users")
+            .get("/api/admin/users")
             .set("Authorization", `Bearer ${adminToken}`);
 
         expect(response.status).toBe(200);
@@ -338,14 +340,14 @@ describe("GET /admin/users", () => {
 
     it("no 26: harus return 403 jika role bukan admin", async () => {
         const response = await request(app)
-            .get("/admin/users")
+            .get("/api/admin/users")
             .set("Authorization", `Bearer ${attendeeToken}`);
 
         expect(response.status).toBe(403);
     });
 });
 
-describe("PATCH /admin/users/:email", () => {
+describe("PATCH /api/admin/users/:email", () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -365,7 +367,7 @@ describe("PATCH /admin/users/:email", () => {
         } as any);
 
         const response = await request(app)
-            .patch("/admin/users/john@example.com")
+            .patch("/api/admin/users/john@example.com")
             .set("Authorization", `Bearer ${adminToken}`)
             .send({ role: "organizer" });
 
@@ -377,7 +379,7 @@ describe("PATCH /admin/users/:email", () => {
         mockRepo.findUserByEmail.mockResolvedValue(null);
 
         const response = await request(app)
-            .patch("/admin/users/tidakada@example.com")
+            .patch("/api/admin/users/tidakada@example.com")
             .set("Authorization", `Bearer ${adminToken}`)
             .send({ role: "organizer" });
 

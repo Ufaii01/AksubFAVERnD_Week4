@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import EventService from "../services/eventService";
 import { ok, created, fail } from "../utils/response";
+import { removeUpload } from "../utils/file";
+
+const imagePath = (req: Request) => req.file && `uploads/${req.file.filename}`;
 
 class EventController {
     static getAllEvents = async (req: Request, res: Response, next: NextFunction) => {
@@ -27,13 +30,10 @@ class EventController {
 
     static createEvent = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const eventData = {
-                ...req.body,
-                organizerId: req.user!.id  
-            };
-            const newEvent = await EventService.createEvent(eventData);
+            const newEvent = await EventService.createEvent(req.body, req.user!.id, imagePath(req));
             return created(res, newEvent, "Event created successfully");
         } catch (error) {
+            await removeUpload(imagePath(req));
             next(error);
         }
     };
@@ -41,10 +41,25 @@ class EventController {
     static updateEvent = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const id = Number(req.params.id);
-            const updatedEvent = await EventService.updateEvent(id, req.body);
+            const updatedEvent = await EventService.updateEvent(id, req.body, imagePath(req));
             return ok(res, updatedEvent, "Event updated successfully");
         } catch (error) {
+            await removeUpload(imagePath(req));
             next(error); 
+        }
+    };
+
+    static uploadEventImage = async (req: Request, res: Response, next: NextFunction) => {
+        const image = imagePath(req);
+        try {
+            if (!image) {
+                return fail(res, "Image file is required in the 'image' field", 400);
+            }
+            const updatedEvent = await EventService.updateEventImage(Number(req.params.id), image);
+            return ok(res, updatedEvent, "Event image uploaded successfully");
+        } catch (error) {
+            await removeUpload(image);
+            next(error);
         }
     };
 
@@ -70,7 +85,7 @@ class EventController {
     static updateUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const userEmail = req.params.email as string;
-        const { role: userRole } = req.body;
+        const { role: userRole } = req.body ?? {};
 
         if (!userEmail) {
             return fail(res, "Email is required", 400);

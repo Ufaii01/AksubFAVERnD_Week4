@@ -1,4 +1,5 @@
 import express from "express";
+import { UPLOAD_DIR } from "./config/multer";
 import authRouter from "./routes/auth";
 import eventRouter from "./routes/event";
 import { errorHandler } from "./middleware/error";
@@ -8,11 +9,12 @@ const port = 3000;
 
 app.use(express.json());
 app.get("/", (req, res) => {
-    res.redirect("/events");
+    res.redirect("/api/events");
 });
 
-app.use("/auth", authRouter);
-app.use("/", eventRouter);
+app.use("/uploads", express.static(UPLOAD_DIR));
+app.use("/api/auth", authRouter);
+app.use("/api", eventRouter);
 app.use(errorHandler);
 
 app.listen(port, () => {

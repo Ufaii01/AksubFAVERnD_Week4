@@ -1,6 +1,7 @@
-import { eventSchema } from "../validations/eventValidation";
+import { eventSchema, EventInput } from "../validations/eventValidation";
 import EventRepository from "../repositories/eventRepository";
 import AppError from "../utils/appError";
+import { removeUpload } from "../utils/file";
 
 class EventService {
     static getAllEvents = async (role: string) => {
@@ -14,24 +15,38 @@ class EventService {
         return EventRepository.findById(id);
     };
 
-    static createEvent = async (eventData: any) => {
+    static createEvent = async (eventData: EventInput, organizerId: number, image?: string) => {
         const validatedData = eventSchema.safeParse(eventData);
         if (!validatedData.success) {
             throw new AppError(validatedData.error.message, 400);
         }
-        return EventRepository.create(validatedData);
+        return EventRepository.create({ ...validatedData.data, organizerId, image });
     };
 
-    static updateEvent = async (id: number, eventData: any) => {
+    static updateEvent = async (id: number, eventData: EventInput, image?: string) => {
         const existingEvent = await EventRepository.findById(id);
         if (!existingEvent) {
             throw new AppError("Event not found", 404);
         }
         const validatedData = eventSchema.safeParse(eventData);
         if (!validatedData.success) {
-            throw new Error(validatedData.error.message);
+            throw new AppError(validatedData.error.message, 400);
         }
-        return EventRepository.update(id, validatedData);
+        const updatedEvent = await EventRepository.update(id, { ...validatedData.data, image });
+        if (image) {
+            await removeUpload(existingEvent.image);
+        }
+        return updatedEvent;
+    };
+
+    static updateEventImage = async (id: number, image: string) => {
+        const existingEvent = await EventRepository.findById(id);
+        if (!existingEvent) {
+            throw new AppError("Event not found", 404);
+        }
+        const updatedEvent = await EventRepository.update(id, { image });
+        await removeUpload(existingEvent.image);
+        return updatedEvent;
     };
 
     static deleteEvent = async (id: number) => {
@@ -39,7 +54,9 @@ class EventService {
         if (!existingEvent) {
             throw new AppError("Event not found", 404);
         }
-        return EventRepository.delete(id);
+        const deletedEvent = await EventRepository.delete(id);
+        await removeUpload(existingEvent.image);
+        return deletedEvent;
     };
 
     static getAllUsers = async () => {
@@ -57,7 +74,7 @@ class EventService {
     static publishEvent = async (id: number) => {
         const existingEvent = await EventRepository.findById(id);
         if (!existingEvent) {
-            throw new Error("Event not found");
+            throw new AppError("Event not found", 404);
         }
         return EventRepository.update(id, { isPublished: true });
     };

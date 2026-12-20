@@ -7,13 +7,14 @@ class AuthRepository {
         });
     }
     
-    static register = async (data: any) => {
+    static register = async (name: string, email: string, password: string) => {
         return prisma.user.create({
             data: {
-                name: data.name,
-                email: data.email,
-                password: data.password,
-            }
+                name,
+                email,
+                password,
+            },
+            omit: { password: true }
         });
     }
 

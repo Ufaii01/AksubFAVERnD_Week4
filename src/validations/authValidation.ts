@@ -9,4 +9,9 @@ const registerSchema = z.object({
     role : z.enum(["admin", "attendee", "organizer"]).default("attendee")
 });
 
-export { registerSchema };
+const loginSchema = z.object({
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(1, "Password is required")
+});
+
+export { registerSchema, loginSchema };

@@ -5,16 +5,20 @@ import app from "../src";
 
 jest.mock("../src/repositories/authRepository");
 
+jest.mock("../src/services/emailService");
+
 jest.mock("bcrypt");
 
 jest.mock("../src/middleware/rateLimiter", () => ({
-    rateLimiter: (_req: any, _res: any, next: any) => next(),
+    loginLimiter: (_req: any, _res: any, next: any) => next(),
+    registerLimiter: (_req: any, _res: any, next: any) => next(),
+    apiLimiter: (_req: any, _res: any, next: any) => next(),
 }));
 
 const mockRepo   = AuthRepository as jest.Mocked<typeof AuthRepository>;
 const mockBcrypt = bcrypt as jest.Mocked<typeof bcrypt>;
 
-describe("POST /auth/Register", () => {
+describe("POST /api/auth/register", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -34,7 +38,7 @@ describe("POST /auth/Register", () => {
         } as any);
 
         const response = await request(app)
-            .post("/auth/Register")
+            .post("/api/auth/register")
             .send({
                 name: "John Doe",
                 email: "john@example.com",
@@ -59,7 +63,7 @@ describe("POST /auth/Register", () => {
         } as any);
 
         const response = await request(app)
-            .post("/auth/Register")
+            .post("/api/auth/register")
             .send({
                 name: "John Doe",
                 email: "john@example.com",
@@ -70,7 +74,7 @@ describe("POST /auth/Register", () => {
 
     it("no 3: harus return 400 jika password tidak memenuhi syarat", async () => {
         const response = await request(app)
-            .post("/auth/Register")
+            .post("/api/auth/register")
             .send({
                 name: "John Doe",
                 email: "john@example.com",
@@ -82,7 +86,7 @@ describe("POST /auth/Register", () => {
 
 });
 
-describe("POST /auth/Login", () => {
+describe("POST /api/auth/login", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -104,7 +108,7 @@ describe("POST /auth/Login", () => {
         (mockBcrypt.compare as jest.Mock).mockResolvedValue(true);
 
         const response = await request(app)
-            .post("/auth/Login")
+            .post("/api/auth/login")
             .send({
                 email: "john@example.com",
                 password: "Password1",
@@ -120,7 +124,7 @@ describe("POST /auth/Login", () => {
         (mockBcrypt.compare as jest.Mock).mockResolvedValue(false);
 
         const response = await request(app)
-            .post("/auth/Login")
+            .post("/api/auth/login")
             .send({
                 email: "john@example.com",
                 password: "SalahPassword1",
@@ -132,7 +136,7 @@ describe("POST /auth/Login", () => {
         mockRepo.findByEmail.mockResolvedValue(null);
 
         const response = await request(app)
-            .post("/auth/Login")
+            .post("/api/auth/login")
             .send({
                 email: "tidakada@example.com",
                 password: "Password1",

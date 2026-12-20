@@ -32,6 +32,7 @@ model Event {
   maxAttendees  Int
   category      String
   isPublished   Boolean  @default(false)
+  image         String?
   organizerId   Int                     
   organizer     User     @relation(fields: [organizerId], references: [id])
 }
